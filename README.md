@@ -4,13 +4,13 @@
 
 ## 構成
 
-TypeScript + React + Express の `teacher-app/` が本物のアプリです。
+TypeScript + React + Express の `frontend/syukatsu-teacher/` が本物のアプリです。
 
-- バックエンド: `teacher-app/backend` (Express + TypeScript、ポート:3001)
-- フロントエンド: `teacher-app/frontend` (React + TypeScript + Vite、ポート:5173)
-- データベース: 親フォルダの `app.db` (SQLite、バックとフロントで共有)
+- バックエンド: `frontend/syukatsu-teacher/backend` (Express + TypeScript、ポート:3001)
+- フロントエンド: `frontend/syukatsu-teacher` (React + TypeScript + Vite、ポート:5173)
+- データベース: リポジトリ直下の `app.db` (SQLite、バックとフロントで共有)
 
-起動方法やAPIの一覧は `teacher-app/README.md` を見てください。
+起動方法やAPIの一覧は `frontend/syukatsu-teacher/README.md` を見てください。
 
 デモの手順は `docs/demo-script.md` を参照。
 
