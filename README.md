@@ -6,7 +6,7 @@
 
 TypeScript + React + Express の `frontend/syukatsu-teacher/` が本物のアプリです。
 
-- バックエンド: `frontend/syukatsu-teacher/backend` (Express + TypeScript、ポート:3001)
+- バックエンド: `backend` (Express + TypeScript、ポート:3001)
 - フロントエンド: `frontend/syukatsu-teacher` (React + TypeScript + Vite、ポート:5173)
 - データベース: リポジトリ直下の `app.db` (SQLite、バックとフロントで共有)
 
