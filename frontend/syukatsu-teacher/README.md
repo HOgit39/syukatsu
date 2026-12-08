@@ -5,25 +5,19 @@
 ## 構成
 
 ```
-frontend/teacher/
+frontend/syukatsu-teacher/
 ├── src/                  # React + TypeScript (Vite)
 │   ├── pages/            # Dashboard, StudentDetail, Companies
 │   ├── types/            # TypeScript型定義
 │   ├── api/              # APIクライアント
 │   ├── App.tsx
 │   └── main.tsx
-├── backend/              # Express API (TypeScript)
-│   ├── src/
-│   │   ├── routes/       # APIエンドポイント
-│   │   ├── config/       # 設定ファイル
-│   │   ├── app.ts        # Expressアプリ
-│   │   └── server.ts     # サーバー起動
-│   ├── package.json
-│   └── tsconfig.json
 ├── package.json          # フロントエンド
 ├── vite.config.ts
 └── README.md
 ```
+
+バックエンドはリポジトリ直下の `backend/` にあります（Express + TypeScript）。
 
 ## セットアップ
 
@@ -31,13 +25,13 @@ frontend/teacher/
 
 #### Frontend
 ```bash
-cd frontend/teacher
+cd frontend/syukatsu-teacher
 npm install
 ```
 
 #### Backend
 ```bash
-cd frontend/teacher/backend
+cd backend
 npm install
 ```
 
@@ -56,7 +50,7 @@ NODE_ENV=development
 
 ### 3. データベース
 
-- 親ディレクトリの `app.db` (SQLite) を自動的に使用
+- リポジトリ直下の `app.db` (SQLite) を自動的に使用
 - 既存のPythonアプリケーションと同一のデータベースを共有
 
 ## 起動方法
@@ -65,13 +59,13 @@ NODE_ENV=development
 
 #### Backend起動
 ```bash
-cd frontend/teacher/backend
+cd backend
 npm run dev
 ```
 
 #### Frontend起動
 ```bash
-cd frontend/teacher
+cd frontend/syukatsu-teacher
 npm run dev
 ```
 
@@ -82,14 +76,14 @@ npm run dev
 
 #### Backendビルドと起動
 ```bash
-cd frontend/teacher/backend
+cd backend
 npm run build
 npm start
 ```
 
 #### Frontendビルド
 ```bash
-cd frontend/teacher
+cd frontend/syukatsu-teacher
 npm run build
 ```
 
