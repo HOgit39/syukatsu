@@ -1,4 +1,3 @@
-import { apiGet } from './client';
 import API from './endpoints';
 
 // CSVをダウンロード

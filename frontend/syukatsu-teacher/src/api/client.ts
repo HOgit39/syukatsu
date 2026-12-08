@@ -1,5 +1,5 @@
-import axios, { AxiosInstance, AxiosError } from 'axios';
-import { ApiResponse } from '../types';
+import axios, { type AxiosInstance, type AxiosError } from 'axios';
+import type { ApiResponse } from '../types';
 
 // APIクライアントのベースURL
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';

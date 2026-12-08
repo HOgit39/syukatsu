@@ -11,8 +11,12 @@ router.get('/', async (req: Request, res: Response) => {
     const { status } = req.query;
     
     let query = `
-      SELECT c.id, c.student_id, c.company_name, c.job_type, c.status, 
-             c.next_selection_date, c.created_at,
+      SELECT c.id, c.student_id, c.company_name, c.job_type, c.status,
+             (SELECT sm.next_selection_date FROM selection_memos sm
+               WHERE sm.company_id = c.id AND sm.next_selection_date <> ''
+               ORDER BY sm.created_at DESC, sm.id DESC LIMIT 1) AS next_selection_date,
+             (SELECT MAX(sm.created_at) FROM selection_memos sm
+               WHERE sm.company_id = c.id) AS created_at,
              s.name as student_name
       FROM companies c
       JOIN students s ON c.student_id = s.id
@@ -24,7 +28,7 @@ router.get('/', async (req: Request, res: Response) => {
       params.push(status);
     }
     
-    query += ' ORDER BY c.created_at DESC';
+    query += ' ORDER BY COALESCE(created_at, \'\') DESC, c.id DESC';
     
     const companies = await db.all(query, ...params);
     

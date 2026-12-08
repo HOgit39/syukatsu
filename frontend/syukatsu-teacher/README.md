@@ -5,28 +5,23 @@
 ## 構成
 
 ```
-teacher-app/
-├── frontend/             # React + TypeScript (Vite)
-│   ├── src/
-│   │   ├── pages/        # Dashboard, StudentDetail, Companies
-│   │   ├── components/   # 再利用可能なコンポーネント
-│   │   ├── types/        # TypeScript型定義
-│   │   ├── api/          # APIクライアント
-│   │   ├── hooks/        # React Hooks
-│   │   ├── utils/        # ユーティリティ関数
-│   │   ├── App.tsx
-│   │   └── main.tsx
-│   ├── package.json
-│   └── vite.config.ts
+frontend/teacher/
+├── src/                  # React + TypeScript (Vite)
+│   ├── pages/            # Dashboard, StudentDetail, Companies
+│   ├── types/            # TypeScript型定義
+│   ├── api/              # APIクライアント
+│   ├── App.tsx
+│   └── main.tsx
 ├── backend/              # Express API (TypeScript)
 │   ├── src/
 │   │   ├── routes/       # APIエンドポイント
-│   │   ├── models/       # データモデル
 │   │   ├── config/       # 設定ファイル
 │   │   ├── app.ts        # Expressアプリ
 │   │   └── server.ts     # サーバー起動
 │   ├── package.json
 │   └── tsconfig.json
+├── package.json          # フロントエンド
+├── vite.config.ts
 └── README.md
 ```
 
@@ -36,13 +31,13 @@ teacher-app/
 
 #### Frontend
 ```bash
-cd teacher-app/frontend
+cd frontend/teacher
 npm install
 ```
 
 #### Backend
 ```bash
-cd teacher-app/backend
+cd frontend/teacher/backend
 npm install
 ```
 
@@ -70,13 +65,13 @@ NODE_ENV=development
 
 #### Backend起動
 ```bash
-cd teacher-app/backend
+cd frontend/teacher/backend
 npm run dev
 ```
 
 #### Frontend起動
 ```bash
-cd teacher-app/frontend
+cd frontend/teacher
 npm run dev
 ```
 
@@ -87,14 +82,14 @@ npm run dev
 
 #### Backendビルドと起動
 ```bash
-cd teacher-app/backend
+cd frontend/teacher/backend
 npm run build
 npm start
 ```
 
 #### Frontendビルド
 ```bash
-cd teacher-app/frontend
+cd frontend/teacher
 npm run build
 ```
 
