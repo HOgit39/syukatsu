@@ -1,0 +1,119 @@
+// 選考ステータス（共通定義から引用）
+export type SelectionStatus = 
+  | '検討中' 
+  | '応募済み' 
+  | '書類選考' 
+  | '一次面接' 
+  | '二次面接' 
+  | '最終面接' 
+  | '内定' 
+  | 'お見送り';
+
+// 活動中ステータス
+const ACTIVE_STATUSES: SelectionStatus[] = [
+  '応募済み', '書類選考', '一次面接', '二次面接', '最終面接'
+];
+
+// 内定判定
+const OFFER_STATUS: SelectionStatus = '内定';
+
+// お見送り判定
+const REJECTED_STATUS: SelectionStatus = 'お見送り';
+
+// 停滞判定の日数（最後の活動からこの日数以上たった学生を「停滞」とする）
+export const STALLED_DAYS = 14;
+
+// 指導メモのカテゴリ
+export type GuidanceCategory = '履歴書' | '面接' | 'ES' | 'その他';
+
+// 既定のカテゴリ
+export const GUIDANCE_DEFAULT_CATEGORY: GuidanceCategory = 'その他';
+
+// データモデル
+
+export interface Student {
+  id: number;
+  name: string;
+}
+
+export interface Company {
+  id: number;
+  student_id: number;
+  company_name: string;
+  job_type: string;
+  status: SelectionStatus;
+  // companies 表にはない列。バックエンドが selection_memos から取ってくる。
+  // next_selection_date: その会社の選考メモのうち最新の、空でない次回選考日（なければ null）
+  // created_at: その会社の選考メモのうち最新の作成日時（メモがなければ null）
+  next_selection_date: string | null;
+  created_at: string | null;
+}
+
+export interface SelectionMemo {
+  id: number;
+  company_id: number;
+  next_selection_date: string; // YYYY-MM-DD
+  memo: string;
+  created_at: string; // datetime
+}
+
+export interface SelectionMemoWithCompany extends SelectionMemo {
+  company_name: string;
+  job_type: string;
+  company_status: SelectionStatus;
+}
+
+export interface GuidanceMemo {
+  id: number;
+  student_id: number;
+  category: GuidanceCategory;
+  memo: string;
+  next_guidance_date: string; // YYYY-MM-DD
+  created_at: string; // datetime
+}
+
+// APIレスポンス型
+export interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  error?: string;
+  message?: string;
+}
+
+export interface DashboardStats {
+  totalStudents: number;
+  activeStudents: number;
+  inactiveStudents: number;
+  offerCount: number;
+  statusDistribution: Record<SelectionStatus, number>;
+  // 志望職種別の企業数（companies.job_type ごと。グラフ表示用）
+  jobTypeDistribution: Record<string, number>;
+}
+
+export interface StudentDashboardData extends Student {
+  companies: Company[];
+  lastActivityDate?: string;
+  isActive: boolean;
+  hasOffer: boolean;
+}
+
+// 停滞している学生（ダッシュボード用）
+// lastActivityDate: 選考メモと指導メモの作成日時のうち最新（メモが1件もない学生は null）
+// daysSinceActivity: 最終活動日からの経過日数（カレンダー日数。メモがない学生は null）
+export interface StalledStudent {
+  id: number;
+  name: string;
+  lastActivityDate: string | null;
+  daysSinceActivity: number | null;
+}
+
+export interface DashboardFilter {
+  status?: SelectionStatus;
+  search?: string;
+}
+
+export {
+  ACTIVE_STATUSES,
+  OFFER_STATUS,
+  REJECTED_STATUS,
+};
