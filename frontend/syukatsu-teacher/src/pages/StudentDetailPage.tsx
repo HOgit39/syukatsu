@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Student, Company, GuidanceMemo, SelectionMemoWithCompany, GuidanceCategory, GUIDANCE_DEFAULT_CATEGORY } from '../types';
+import type { Student, Company, GuidanceMemo, SelectionMemoWithCompany, GuidanceCategory } from '../types';
+import { GUIDANCE_DEFAULT_CATEGORY } from '../types';
 import { getStudent, getStudentCompanies, getStudentSelectionMemos, getStudentGuidanceMemos, createGuidanceMemo, updateGuidanceMemo, deleteGuidanceMemo } from '../api/studentsApi';
 
 export default function StudentDetailPage() {
@@ -241,7 +242,7 @@ export default function StudentDetailPage() {
                         {company.next_selection_date || '-'}
                       </td>
                       <td className="text-sm text-muted">
-                        {new Date(company.created_at).toLocaleDateString('ja-JP')}
+                        {company.created_at ? new Date(company.created_at).toLocaleDateString('ja-JP') : '-'}
                       </td>
                     </tr>
                   ))}

@@ -54,10 +54,15 @@ router.get('/:studentId/companies', async (req: Request, res: Response) => {
     const studentId = parseInt(req.params.studentId);
     
     const companies = await db.all(`
-      SELECT id, student_id, company_name, job_type, status, next_selection_date, created_at
+      SELECT id, student_id, company_name, job_type, status,
+        (SELECT sm.next_selection_date FROM selection_memos sm
+          WHERE sm.company_id = companies.id AND sm.next_selection_date <> ''
+          ORDER BY sm.created_at DESC, sm.id DESC LIMIT 1) AS next_selection_date,
+        (SELECT MAX(sm.created_at) FROM selection_memos sm
+          WHERE sm.company_id = companies.id) AS created_at
       FROM companies
       WHERE student_id = ?
-      ORDER BY created_at DESC
+      ORDER BY COALESCE(created_at, '') DESC, id DESC
     `, studentId);
     
     res.json({ success: true, data: companies });

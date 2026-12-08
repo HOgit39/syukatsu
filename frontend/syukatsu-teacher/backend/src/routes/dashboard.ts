@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { getDatabase } from '../config/db.config';
-import { DashboardStats, StudentDashboardData, ACTIVE_STATUSES, OFFER_STATUS } from '../types';
+import { DashboardStats, StudentDashboardData, StalledStudent, ACTIVE_STATUSES, OFFER_STATUS, STALLED_DAYS } from '../types';
 
 const router = Router();
 
@@ -56,13 +56,26 @@ router.get('/stats', async (req: Request, res: Response) => {
     
     // 未活動を追加
     statusDistribution['未活動'] = inactiveStudents;
-    
+
+    // 志望職種別の分布（グラフ表示用）
+    const jobTypeDistribution: Record<string, number> = {};
+    const jobTypeRows = await db.all(`
+      SELECT job_type, COUNT(*) as count
+      FROM companies
+      GROUP BY job_type
+      ORDER BY count DESC
+    `);
+    for (const row of jobTypeRows as { job_type: string; count: number }[]) {
+      jobTypeDistribution[row.job_type || '未設定'] = row.count;
+    }
+
     const stats: DashboardStats = {
       totalStudents,
       activeStudents,
       inactiveStudents,
       offerCount,
       statusDistribution,
+      jobTypeDistribution,
     };
     
     res.json({ success: true, data: stats });
@@ -109,15 +122,20 @@ router.get('/students', async (req: Request, res: Response) => {
     
     for (const student of students) {
       const companies = await db.all(`
-        SELECT id, student_id, company_name, job_type, status, next_selection_date, created_at
+        SELECT id, student_id, company_name, job_type, status,
+          (SELECT sm.next_selection_date FROM selection_memos sm
+            WHERE sm.company_id = companies.id AND sm.next_selection_date <> ''
+            ORDER BY sm.created_at DESC, sm.id DESC LIMIT 1) AS next_selection_date,
+          (SELECT MAX(sm.created_at) FROM selection_memos sm
+            WHERE sm.company_id = companies.id) AS created_at
         FROM companies
         WHERE student_id = ?
-        ORDER BY created_at DESC
+        ORDER BY COALESCE(created_at, '') DESC, id DESC
       `, student.id);
       
       // 最新の活動日を取得
       const latestCompany = companies[0];
-      const lastActivityDate = latestCompany?.created_at;
+      const lastActivityDate = latestCompany?.created_at ?? undefined;
       
       // 活動中判定
       const companyStatuses = companies.map(c => c.status);
@@ -139,6 +157,62 @@ router.get('/students', async (req: Request, res: Response) => {
     res.status(500).json({ 
       success: false, 
       error: '学生一覧の取得に失敗しました' 
+    });
+  }
+});
+
+// 停滞している学生の一覧を取得
+// 停滞 = 応募企業が1社以上あり、どの企業も内定ではなく、
+// 最後の活動（選考メモと指導メモの作成日時のうち最新）が STALLED_DAYS 日以上前。
+// companies 表には created_at がないため、メモが1件もない学生の最終活動日は null になり、
+// その学生は活動記録がないものとして停滞に含める。
+router.get('/stalled', async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+
+    const rows = await db.all(`
+      SELECT s.id, s.name,
+        (SELECT MAX(d) FROM (
+          SELECT sm.created_at AS d FROM selection_memos sm
+            JOIN companies c2 ON sm.company_id = c2.id
+            WHERE c2.student_id = s.id
+          UNION ALL
+          SELECT gm.created_at AS d FROM guidance_memos gm
+            WHERE gm.student_id = s.id
+        )) AS lastActivityDate
+      FROM students s
+      WHERE EXISTS (SELECT 1 FROM companies c WHERE c.student_id = s.id)
+        AND NOT EXISTS (SELECT 1 FROM companies c WHERE c.student_id = s.id AND c.status = ?)
+      GROUP BY s.id, s.name
+    `, OFFER_STATUS);
+
+    // 経過日数はカレンダー日数で数える（時刻は切り捨てる）
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const stalled: StalledStudent[] = [];
+
+    for (const row of rows as { id: number; name: string; lastActivityDate: string | null }[]) {
+      if (row.lastActivityDate === null) {
+        stalled.push({ id: row.id, name: row.name, lastActivityDate: null, daysSinceActivity: null });
+        continue;
+      }
+      const activityDay = new Date(row.lastActivityDate);
+      activityDay.setHours(0, 0, 0, 0);
+      const days = Math.round((today.getTime() - activityDay.getTime()) / (1000 * 60 * 60 * 24));
+      if (days >= STALLED_DAYS) {
+        stalled.push({ id: row.id, name: row.name, lastActivityDate: row.lastActivityDate, daysSinceActivity: days });
+      }
+    }
+
+    // 活動記録なしを先頭に、経過日数の多い順に並べる
+    stalled.sort((a, b) => (b.daysSinceActivity ?? Infinity) - (a.daysSinceActivity ?? Infinity));
+
+    res.json({ success: true, data: stalled });
+  } catch (error) {
+    console.error('Dashboard stalled error:', error);
+    res.status(500).json({
+      success: false,
+      error: '停滞している学生の取得に失敗しました'
     });
   }
 });

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { StudentDashboardData, DashboardStats, SelectionStatus, ACTIVE_STATUSES, OFFER_STATUS } from '../types';
-import { getDashboardStats, getDashboardStudents } from '../api/dashboardApi';
+import type { StudentDashboardData, DashboardStats, SelectionStatus, StalledStudent } from '../types';
+import { STALLED_DAYS } from '../types';
+import { getDashboardStats, getDashboardStudents, getStalledStudents } from '../api/dashboardApi';
 import { downloadCSV } from '../api/exportApi';
 
 const statusColors: Record<SelectionStatus, string> = {
@@ -19,9 +20,23 @@ const statusOrder: SelectionStatus[] = [
   '未活動', '検討中', '応募済み', '書類選考', '一次面接', '二次面接', '最終面接', '内定', 'お見送り'
 ] as SelectionStatus[];
 
+// グラフの棒の色（ステータス別）
+const barColors: Record<string, string> = {
+  '未活動': 'bg-slate-400',
+  '検討中': 'bg-slate-500',
+  '応募済み': 'bg-blue-500',
+  '書類選考': 'bg-blue-500',
+  '一次面接': 'bg-green-500',
+  '二次面接': 'bg-green-500',
+  '最終面接': 'bg-green-500',
+  '内定': 'bg-emerald-500',
+  'お見送り': 'bg-red-500',
+};
+
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [students, setStudents] = useState<StudentDashboardData[]>([]);
+  const [stalledStudents, setStalledStudents] = useState<StalledStudent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<SelectionStatus | ''>('');
@@ -48,6 +63,10 @@ export default function DashboardPage() {
       // 学生一覧取得
       const studentsData = await getDashboardStudents(filterParams);
       setStudents(studentsData);
+
+      // 停滞している学生一覧取得
+      const stalledData = await getStalledStudents();
+      setStalledStudents(stalledData);
       
     } catch (err) {
       setError('データの取得に失敗しました');
@@ -172,6 +191,115 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {/* クラス就活統計グラフ */}
+      {stats && (
+        <div className="card">
+          <div className="card-header">
+            <h3 className="card-title">クラス就活統計</h3>
+          </div>
+          <div className="card-body space-y-6">
+            {/* 内定率 */}
+            <div>
+              <p className="font-medium mb-1">
+                内定率：{stats.totalStudents > 0 ? Math.round((stats.offerCount / stats.totalStudents) * 100) : 0}%
+                （{stats.offerCount}名 / {stats.totalStudents}名）
+              </p>
+              <div className="w-full bg-slate-100 rounded-full h-4 overflow-hidden">
+                <div
+                  className="bg-emerald-500 h-4 rounded-full"
+                  style={{ width: `${stats.totalStudents > 0 ? Math.round((stats.offerCount / stats.totalStudents) * 100) : 0}%` }}
+                />
+              </div>
+            </div>
+
+            {/* 選考ステータス別の企業数 */}
+            <div>
+              <h4 className="font-semibold mb-2">選考ステータス別の企業数</h4>
+              {(() => {
+                const values = statusOrder.map(status => stats.statusDistribution[status] ?? 0);
+                const max = Math.max(...values, 0);
+                return statusOrder.map((status, i) => (
+                  <BarRow
+                    key={status}
+                    label={status}
+                    value={values[i]}
+                    max={max}
+                    colorClass={barColors[status] || 'bg-blue-500'}
+                  />
+                ));
+              })()}
+            </div>
+
+            {/* 志望職種別の企業数 */}
+            <div>
+              <h4 className="font-semibold mb-2">志望職種別の企業数</h4>
+              {Object.keys(stats.jobTypeDistribution).length === 0 ? (
+                <p className="text-muted">データがありません</p>
+              ) : (
+                (() => {
+                  const entries = Object.entries(stats.jobTypeDistribution)
+                    .sort((a, b) => b[1] - a[1]);
+                  const max = Math.max(...entries.map(([, count]) => count), 0);
+                  return entries.map(([jobType, count]) => (
+                    <BarRow
+                      key={jobType}
+                      label={jobType}
+                      value={count}
+                      max={max}
+                      colorClass="bg-emerald-500"
+                    />
+                  ));
+                })()
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 停滞している学生 */}
+      <div className="card">
+        <div className="card-header">
+          <h3 className="card-title">停滞している学生（{STALLED_DAYS}日以上活動なし）({stalledStudents.length}名)</h3>
+        </div>
+        <div className="card-body">
+          {stalledStudents.length === 0 ? (
+            <p className="text-muted">停滞している学生はいません</p>
+          ) : (
+            <div className="table-container">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>学生名</th>
+                    <th>最終活動日</th>
+                    <th>経過日数</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stalledStudents.map(student => (
+                    <tr key={student.id}>
+                      <td className="font-medium">
+                        <Link
+                          to={`/students/${student.id}`}
+                          className="text-blue-600 hover:text-blue-800 hover:underline"
+                        >
+                          {student.name}
+                        </Link>
+                      </td>
+                      <td className="text-sm text-muted">
+                        {student.lastActivityDate ? new Date(student.lastActivityDate).toLocaleDateString('ja-JP') : '活動記録なし'}
+                      </td>
+                      <td>
+                        {student.daysSinceActivity !== null ? `${student.daysSinceActivity}日` : '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* 学生一覧 */}
       <div className="card">
         <div className="card-header">
@@ -199,13 +327,11 @@ export default function DashboardPage() {
                 ) : (
                   students.map(student => {
                     const studentStatus = getStudentStatus(student);
-                    const offerCompany = student.companies.find(c => c.status === OFFER_STATUS);
-                    const latestDate = student.companies.length > 0 
-                      ? student.companies.reduce((latest, c) => 
-                          c.created_at > latest ? c.created_at : latest, 
-                          student.companies[0].created_at
-                        )
-                      : undefined;
+                    const latestDate = student.companies
+                      .map(c => c.created_at)
+                      .filter((d): d is string => d !== null)
+                      .reduce<string | undefined>((latest, d) =>
+                        latest === undefined || d > latest ? d : latest, undefined);
                     
                     return (
                       <tr key={student.id}>
@@ -241,6 +367,20 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// 横棒グラフの1行（ラベル・棒・件数）
+function BarRow({ label, value, max, colorClass }: { label: string; value: number; max: number; colorClass: string }) {
+  const width = max > 0 ? Math.round((value / max) * 100) : 0;
+  return (
+    <div className="flex items-center gap-2 mb-2">
+      <span className="w-24 shrink-0 text-sm">{label}</span>
+      <div className="flex-1 bg-slate-100 rounded-full h-4 overflow-hidden">
+        <div className={`h-4 rounded-full ${colorClass}`} style={{ width: `${width}%` }} />
+      </div>
+      <span className="w-12 shrink-0 text-sm text-right font-medium">{value}社</span>
     </div>
   );
 }
