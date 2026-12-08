@@ -3,7 +3,7 @@ import sqlite3 from 'sqlite3';
 import { open, Database } from 'sqlite';
 
 // データベースパス - 親ディレクトリのapp.dbを使用
-const DB_PATH = path.resolve(__dirname, '../../../../..', 'app.db');
+const DB_PATH = path.resolve(__dirname, '../../..', 'app.db');
 
 let db: Database | null = null;
 
