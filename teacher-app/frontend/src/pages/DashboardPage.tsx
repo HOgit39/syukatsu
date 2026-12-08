@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { StudentDashboardData, DashboardStats, SelectionStatus, ACTIVE_STATUSES, OFFER_STATUS } from '../types';
+import type { StudentDashboardData, DashboardStats, SelectionStatus } from '../types';
+import { OFFER_STATUS } from '../types';
 import { getDashboardStats, getDashboardStudents } from '../api/dashboardApi';
 import { downloadCSV } from '../api/exportApi';
 

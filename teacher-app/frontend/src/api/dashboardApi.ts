@@ -1,5 +1,5 @@
 import { apiGet } from './client';
-import { DashboardStats, StudentDashboardData, DashboardFilter } from '../types';
+import type { DashboardStats, StudentDashboardData, DashboardFilter } from '../types';
 import API from './endpoints';
 
 // ダッシュボード統計情報を取得

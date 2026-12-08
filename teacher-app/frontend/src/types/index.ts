@@ -39,6 +39,8 @@ export interface Company {
   company_name: string;
   job_type: string;
   status: SelectionStatus;
+  next_selection_date: string | null;
+  created_at: string;
 }
 
 export interface SelectionMemo {

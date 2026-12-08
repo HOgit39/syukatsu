@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Student, Company, GuidanceMemo, SelectionMemoWithCompany, GuidanceCategory, GUIDANCE_DEFAULT_CATEGORY } from '../types';
+import type { Student, Company, GuidanceMemo, SelectionMemoWithCompany, GuidanceCategory } from '../types';
+import { GUIDANCE_DEFAULT_CATEGORY } from '../types';
 import { getStudent, getStudentCompanies, getStudentSelectionMemos, getStudentGuidanceMemos, createGuidanceMemo, updateGuidanceMemo, deleteGuidanceMemo } from '../api/studentsApi';
 
 export default function StudentDetailPage() {
