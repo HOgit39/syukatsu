@@ -1,19 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Company, SelectionStatus } from '../types';
+import type { Company, SelectionStatus } from '../types';
 import { apiGet } from '../api/client';
 import API from '../api/endpoints';
-
-const statusColors: Record<SelectionStatus, string> = {
-  '検討中': 'bg-slate-100 text-slate-600',
-  '応募済み': 'bg-blue-100 text-blue-600',
-  '書類選考': 'bg-blue-100 text-blue-600',
-  '一次面接': 'bg-green-100 text-green-600',
-  '二次面接': 'bg-green-100 text-green-600',
-  '最終面接': 'bg-green-100 text-green-600',
-  '内定': 'bg-emerald-100 text-emerald-600',
-  'お見送り': 'bg-red-100 text-red-600',
-};
 
 export default function CompaniesPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -216,7 +205,7 @@ export default function CompaniesPage() {
                         {company.next_selection_date || '-'}
                       </td>
                       <td className="text-sm text-muted">
-                        {new Date(company.created_at).toLocaleDateString('ja-JP')}
+                        {company.created_at ? new Date(company.created_at).toLocaleDateString('ja-JP') : '-'}
                       </td>
                     </tr>
                   ))

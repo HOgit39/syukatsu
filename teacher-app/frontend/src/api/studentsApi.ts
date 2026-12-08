@@ -1,5 +1,5 @@
 import { apiGet, apiPost, apiPut, apiDelete } from './client';
-import { Student, Company, GuidanceMemo, SelectionMemoWithCompany } from '../types';
+import type { Student, Company, GuidanceMemo, SelectionMemoWithCompany } from '../types';
 import API from './endpoints';
 
 // 学生一覧を取得

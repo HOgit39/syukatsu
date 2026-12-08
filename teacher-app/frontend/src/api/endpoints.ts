@@ -1,7 +1,5 @@
 // APIエンドポイント定義
 
-const API_BASE = '/api';
-
 // Health check
 const HEALTH = '/health';
 
@@ -9,6 +7,7 @@ const HEALTH = '/health';
 const DASHBOARD = {
   STATS: '/dashboard/stats',
   STUDENTS: '/dashboard/students',
+  STALLED: '/dashboard/stalled',
 };
 
 // Student関連

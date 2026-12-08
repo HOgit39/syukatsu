@@ -38,10 +38,12 @@ router.get('/csv', async (req: Request, res: Response) => {
     // 各学生のデータ
     for (const student of students) {
       const companies = await db.all(`
-        SELECT status, created_at
+        SELECT status,
+          (SELECT MAX(sm.created_at) FROM selection_memos sm
+            WHERE sm.company_id = companies.id) AS created_at
         FROM companies
         WHERE student_id = ?
-        ORDER BY created_at DESC
+        ORDER BY COALESCE(created_at, '') DESC, id DESC
       `, student.id);
       
       const companyCount = companies.length;
