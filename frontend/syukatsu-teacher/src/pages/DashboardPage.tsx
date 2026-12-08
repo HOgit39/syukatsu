@@ -41,6 +41,7 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<SelectionStatus | ''>('');
   const [search, setSearch] = useState('');
+  const [pieTab, setPieTab] = useState<'status' | 'jobType' | 'offer'>('status');
 
   useEffect(() => {
     fetchData();
@@ -252,6 +253,62 @@ export default function DashboardPage() {
                 })()
               )}
             </div>
+
+            {/* 円グラフ（タブ切り替え） */}
+            <div>
+              <h4 className="font-semibold mb-2">円グラフ</h4>
+              <div className="flex gap-2 mb-4">
+                <button
+                  onClick={() => setPieTab('status')}
+                  className={pieTab === 'status' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+                >
+                  選考ステータス別
+                </button>
+                <button
+                  onClick={() => setPieTab('jobType')}
+                  className={pieTab === 'jobType' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+                >
+                  志望職種別
+                </button>
+                <button
+                  onClick={() => setPieTab('offer')}
+                  className={pieTab === 'offer' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+                >
+                  内定率
+                </button>
+              </div>
+              {pieTab === 'status' && (
+                <PieChart
+                  unit="社"
+                  entries={statusOrder.map(status => ({
+                    label: status,
+                    value: stats.statusDistribution[status] ?? 0,
+                    color: pieStatusColors[status] || '#94a3b8',
+                  }))}
+                />
+              )}
+              {pieTab === 'jobType' && (
+                <PieChart
+                  unit="社"
+                  entries={Object.entries(stats.jobTypeDistribution)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([label, value], i) => ({
+                      label,
+                      value,
+                      color: piePalette[i % piePalette.length],
+                    }))}
+                />
+              )}
+              {pieTab === 'offer' && (
+                <PieChart
+                  unit="名"
+                  entries={[
+                    { label: '内定', value: stats.offerCount, color: '#10b981' },
+                    { label: '未内定', value: Math.max(stats.totalStudents - stats.offerCount, 0), color: '#94a3b8' },
+                  ]}
+                />
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -367,6 +424,80 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// 円グラフの色（ステータス別）
+const pieStatusColors: Record<string, string> = {
+  '未活動': '#94a3b8',
+  '検討中': '#64748b',
+  '応募済み': '#3b82f6',
+  '書類選考': '#60a5fa',
+  '一次面接': '#22c55e',
+  '二次面接': '#16a34a',
+  '最終面接': '#15803d',
+  '内定': '#10b981',
+  'お見送り': '#ef4444',
+};
+
+// 円グラフの色（志望職種別、順に使う）
+const piePalette = ['#10b981', '#3b82f6', '#22c55e', '#a855f7', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899', '#84cc16', '#f97316'];
+
+// 円グラフ（SVG、ライブラリ不使用）
+function PieChart({ entries, unit }: { entries: { label: string; value: number; color: string }[]; unit: string }) {
+  const total = entries.reduce((sum, e) => sum + e.value, 0);
+  const shown = entries.filter(e => e.value > 0);
+  if (total === 0 || shown.length === 0) {
+    return <p className="text-muted">データがありません</p>;
+  }
+  const cx = 100;
+  const cy = 100;
+  const r = 80;
+  const slices = shown.map((e, i) => {
+    const start = shown
+      .slice(0, i)
+      .reduce((sum, x) => sum + (x.value / total) * Math.PI * 2, 0);
+    const sweep = (e.value / total) * Math.PI * 2;
+    return { ...e, start, sweep };
+  });
+
+  function slicePath(start: number, sweep: number) {
+    const x0 = cx + r * Math.sin(start);
+    const y0 = cy - r * Math.cos(start);
+    const x1 = cx + r * Math.sin(start + sweep);
+    const y1 = cy - r * Math.cos(start + sweep);
+    const largeArc = sweep > Math.PI ? 1 : 0;
+    return `M ${cx} ${cy} L ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z`;
+  }
+
+  return (
+    <div className="flex flex-col sm:flex-row items-center gap-6">
+      <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="円グラフ">
+        {slices.length === 1 ? (
+          <circle cx={cx} cy={cy} r={r} fill={slices[0].color} />
+        ) : (
+          slices.map(s => (
+            <path
+              key={s.label}
+              d={slicePath(s.start, s.sweep)}
+              fill={s.color}
+              stroke="#ffffff"
+              strokeWidth="2"
+            />
+          ))
+        )}
+      </svg>
+      <ul className="space-y-1">
+        {shown.map(e => (
+          <li key={e.label} className="flex items-center gap-2 text-sm">
+            <span className="inline-block w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: e.color }} />
+            <span>{e.label}</span>
+            <span className="font-medium">{e.value}{unit}</span>
+            <span className="text-muted">({Math.round((e.value / total) * 100)}%)</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
